@@ -27,7 +27,7 @@ export default function SignIn() {
     })
     async function SigninUser(){
         console.log(loginDetails);
-        const response = await axios.post("http://localhost:3001/signin" ,{
+        const response = await axios.post("http://localhost:3000/signin" ,{
             email  :loginDetails.email,
             password : loginDetails.password
         })

@@ -3,18 +3,26 @@ import "../src/index.css";
 import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Folder from "../src/components/Folder";
+import File from "../src/components/File";
 
 interface Ifolder {
     title: string,
     ParentFolderId: string,
     id: string
 }
+
+interface Ifile{
+    title : string,
+    Url : string
+}
 export function Home() {
     const Navigate = useNavigate();
     
     const [farr, setfarr] = useState<Ifolder[]>([]);
+    const [filearr , setfilearr]  = useState<Ifile[]>([]);
     const [folderdialog, setdisplay] = useState(0);
     const [Fname, setFname] = useState("");
+
 
     const [filedialog, setfdialog] = useState(0);
     const [file,setfile] = useState<File | null> (null);
@@ -33,18 +41,16 @@ export function Home() {
 
 
     async function getfolder() {
-        console.log("hi");
         const url = window.location.search;
-        console.log(url);
         const token = localStorage.getItem("token");
-        console.log("gfhj", token);
-        let res = await axios.get("http://localhost:3001/drive/folder" + url, {
+        // console.log("gfhj", token);
+        let res = await axios.get("http://localhost:3000/drive/folder" + url, {
             headers: {
                 'Content-Type': "application/json",
                 'Authorization': token
             }
         });
-        console.log(res.data.folder);
+        // console.log(res.data.folder);
         if (res.data) {
             let arr = res.data.folder.map((folder: any) => {
                 return {
@@ -53,6 +59,12 @@ export function Home() {
                     ParentFolderId: folder.ParentFolderId
                 }
             })
+            console.log(res.data);
+            // let arr2 = res.data.file.map((folder : any)=>{
+            //     return{
+
+            //     }
+            // })
             setfarr(arr);
         }
     }
@@ -68,7 +80,7 @@ export function Home() {
             return;
         }
 
-        const res = await axios.post("http://localhost:3001/drive", {
+        const res = await axios.post("http://localhost:3000/drive", {
             title: Fname,
             type: "FOLDER",
             ParentFolderId: folderId
@@ -140,7 +152,7 @@ export function Home() {
             alert("Please Upload a File");
             return ;
         }
-        console.log(file);
+        // console.log(file);
         if (file){
             if (file.size > 10000000){
                 setfile(null);
@@ -148,18 +160,43 @@ export function Home() {
                 alert("image cannot be greator than 10MB");
                 return;
             }
-            const req1 = await axios.post("http://localhost:3030/getpresignedurl" , {
+            const req1 = await axios.post("http://localhost:3000/getpresignedurl" , {
                 'ContentT' : file.type
             },{
                 headers : {
                     'Authorization' : localStorage.getItem("token")
                 }
             })
-            if (req1){
-                const req2 = await axios.put(req1.data.putUrl , file);
-                console.log(req2);
+            const newfile = {
+                title : file.name,
+                Url  : req1.data.finalVideoUrl
             }
-            console.log(req1);
+            if (req1){
+                const req2 = await axios.put(req1.data.putUrl , file , {
+                    headers : {
+                        'Content-Type' : file.type ,
+                    }
+                });
+                if(req2.status == 200){
+                    folderId = (folderId ? folderId : null)
+                    console.log(folderId)
+                    const dbcall = await axios.post("http://localhost:3000/addfile" , {
+                        "title" : file.name,
+                        "url" : req1.data.finalVideoUrl,
+                        "ParentFolderId" : folderId
+                    } , {
+                        headers : {
+                            'Content-Type' : "application/json",
+                            "Authorization" : localStorage.getItem("token")
+                        }
+                    })
+                    if ((dbcall).status ==200){
+                        alert("your file has been uploaded");
+                        setfilearr((prev) =>[...prev ,newfile]);
+                        setfdialog(0);
+                    }
+                }
+            }
 
         }
     }
@@ -200,6 +237,9 @@ export function Home() {
                             ))}
                             {/* } */}
                         </div>
+                        {filearr.map((file) =>(
+                            <File title = {file.title}  Url = {file.Url}/>
+                        ))}
                     </div>
                 </div>
 

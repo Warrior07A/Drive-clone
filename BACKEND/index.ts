@@ -5,6 +5,14 @@ import {  fileEntry, SigninSchema, SignupSchema, upload } from "./types";
 import { prisma } from "./prisma/db";
 import axios from "axios";
 import cors from "cors";
+import { S3Client, GetObjectCommand , PutObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import "dotenv/config"
+import { ListObjectsV2Command } from "@aws-sdk/client-s3";
+const R2_ACCESS_KEY_ID =  process.env.R2_ACCESS_KEY_ID
+const R2_URL = process.env.R2_URL;
+const R2_ACCESS_SECRET = process.env.R2_ACCESS_SECRET;
+const FinalVideoUrl = process.env.FinalVideoUrl
 // const SECRET = process.env.SECRET;
 dotenv.config();
 const SECRET = "akshat";
@@ -19,16 +27,28 @@ function ferr(msg : string , code : number , res :Response){
     });
 }
 
+const S3 = new S3Client({
+    region : "auto" ,
+    endpoint : R2_URL! ,
+    
+    credentials : {
+        accessKeyId : R2_ACCESS_KEY_ID!,
+        secretAccessKey : R2_ACCESS_SECRET!
+    }
+})
 
 function authm(){
     return ((req: Request, res : Response , next : NextFunction)=>{
-        console.log("hiii");
+        // console.log("hiii");
         try{
+            // console.log(req.headers);
             let token = req.headers.authorization as string
-            console.log("ghjkl", token);
+            // console.log(token);
+            // console.log("hi1");
             if (!token){
                 return ferr("TOKEN_NOT_FOUND",500,res);
             }
+            // console.log("hi2");
             token = token.split(" ")[1] as string;
             let tokeninputs = jwt.verify(token , SECRET) as JwtPayload;
             req.userId = tokeninputs.id;
@@ -78,7 +98,7 @@ app.post("/signin" , async(req: Request , res : Response)=>{
         }
     })
     if (!usercheck){
-        console.log("here");
+        // console.log("here");
         return ferr("USER_DOESNOT_EXISTS" , 404, res);
     }
     
@@ -116,7 +136,7 @@ app.post("/drive" , authm() ,async(req : Request , res : Response)=>{
                 id : ParentFolderId
             }
         })
-        console.log(folderinfile)
+        // console.log(folderinfile)
         if(folderinfile){
             return ferr("FOLDER CANNOT BE IN A FILE " ,500, res);
         }
@@ -135,7 +155,7 @@ app.post("/drive" , authm() ,async(req : Request , res : Response)=>{
         })
     }
     else{
-        let response = await axios.post("http://localhost:3030/getpresignedurl");
+        let response = await axios.post("http://localhost:3000/getpresignedurl");
         return res.json({
             data :response.data 
         })
@@ -145,6 +165,7 @@ app.post("/drive" , authm() ,async(req : Request , res : Response)=>{
 
 app.post("/addfile" ,authm(), async(req : Request , res : Response)=>{
     const fileDataV = fileEntry.safeParse(req.body);
+    console.log(fileDataV.data)
     if (!fileDataV.success){
         return ferr("INALID_INPUTS" , 401 ,res);
     }
@@ -152,6 +173,7 @@ app.post("/addfile" ,authm(), async(req : Request , res : Response)=>{
     if (!userId){
         return ferr("UNAUTHORISED" , 403 ,res);
     }
+    let ParentFolderId = fileDataV.data.ParentFolderId ? fileDataV.data.ParentFolderId : null
     const addfile = await prisma.file.create({
         data : {
             title :fileDataV.data.title ,
@@ -171,7 +193,7 @@ app.get("/drive/folder" , authm(), async(req : Request , res : Response)=>{
     if (typeof(req.query.folderId) == "string"){
         folderId = req.query.folderId
     } 
-    console.log("xscbn");
+    // console.log("xscbn");
 
     let userId = req.userId;
     if (!userId){
@@ -179,7 +201,8 @@ app.get("/drive/folder" , authm(), async(req : Request , res : Response)=>{
     }
     const folderData = await prisma.folder.findMany({
         where:{
-            ParentFolderId : folderId || null
+            ParentFolderId : folderId || null,
+            user_id : userId
         }
     })
     // console.log(folderData);
@@ -195,4 +218,61 @@ app.get("/drive/folder" , authm(), async(req : Request , res : Response)=>{
 })
 
 
-app.listen(3001);
+
+app.get("/all" , async(req : Request , res : Response)=>{
+    const command = new ListObjectsV2Command({
+        // Bucket : "clown-clone",
+      Bucket: "youtube-100xdevs",
+    });
+    
+    const response = await S3.send(command);
+    // console.log(response.Contents);
+    return res.json({
+        res : response.Contents
+    })
+})
+
+app.post("/getpresignedurl" , async(req : Request , res : Response) =>{
+    const ContentT = req.body;
+    const videoPath  = "akshat/"  + Math.random() + ".jpg";
+    try{
+        const putUrl = await getSignedUrl(
+            S3,
+            new PutObjectCommand({
+                Bucket : "youtube-100xdevs",
+                // Bucket : "clown-clone",
+                Key : videoPath,
+                ContentType : ContentT
+            })
+            , {expiresIn : 3600}
+        )
+        return res.json({
+            putUrl : putUrl ,
+            finalVideoUrl : FinalVideoUrl + videoPath  
+        })
+    }catch(e){
+        // console.log(e);
+        return res.json({
+            msg : e
+        })
+    }    
+})
+
+app.get("/debug/raw/", async (req : Request, res : Response) => {
+    // let key = req.params.key; // everything after /debug/raw/  
+    let key = "akshat/0.3579003226722629.jpg";
+    const result = await S3.send(
+      new GetObjectCommand({
+        Bucket: "youtube-100xdevs",
+        Key: key!,
+      })
+    );
+  
+    res.status(200).json({
+      ContentType: result.ContentType,
+      ContentLength: result.ContentLength,
+    });
+});
+
+
+app.listen(3000);

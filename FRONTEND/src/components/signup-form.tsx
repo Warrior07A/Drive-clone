@@ -36,7 +36,7 @@ export function SignupForm({ ...props }: React.ComponentProps<typeof Card>) {
     const navigate = useNavigate();
 
     async function SignupUser() {
-        const response = await axios.post("http://localhost:3001/signup", {
+        const response = await axios.post("http://localhost:3000/signup", {
             email: formdetails.email,
             password: formdetails.password
         })

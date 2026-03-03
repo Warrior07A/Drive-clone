@@ -19,5 +19,5 @@ export const upload = z.object({
 export const fileEntry = z.object({
     title : z.string(),
     url : z.string(),
-    ParentFolderId : z.string(),
+    ParentFolderId : z.string().nullable(),
 })

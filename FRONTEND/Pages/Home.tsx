@@ -4,6 +4,9 @@ import axios from "axios";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import Folder from "../src/components/Folder";
 import File from "../src/components/File";
+import Navbar from "@/components/Navbar";
+import { Sidebar } from "lucide-react";
+import DriveSidebar from "@/components/SideBar";
 
 interface Ifolder {
     title: string,
@@ -60,14 +63,17 @@ export function Home() {
                 }
             })
             console.log(res.data);
-            // let arr2 = res.data.file.map((folder : any)=>{
-            //     return{
-
-            //     }
-            // })
+            let arr2 = res.data.files.map((file : any)=>{
+                return{
+                    title : file.title,
+                    Url : file.url
+                }
+            })
             setfarr(arr);
+            setfilearr(arr2);
         }
     }
+
 
     async function CreateFolder() {
         let queryString = window.location.search;
@@ -203,14 +209,14 @@ export function Home() {
 
     return (
         <>
-            <div className="w-full min-h-screen">
-                <div id="navbar" className="h-20 bg-amber-500">
-                    NavBar
+            <div>
+                <div id="navbar">
+                    <Navbar/>
                 </div>
 
-                <div id="body" className="flex gap-2 min-h-screen w-full" >
+                <div id="body" className="flex gap-2 w-full" >
                     <div id="sidebar" className="w-40 bg-green-700">
-                        Sidebar
+                        <DriveSidebar/>
                     </div>
 
                     <div className="w-full">
@@ -237,9 +243,12 @@ export function Home() {
                             ))}
                             {/* } */}
                         </div>
+
+                        <div className="grid grid-cols-4 gap-5 p-5">
                         {filearr.map((file) =>(
                             <File title = {file.title}  Url = {file.Url}/>
                         ))}
+                        </div>
                     </div>
                 </div>
 

@@ -209,7 +209,8 @@ app.get("/drive/folder" , authm(), async(req : Request , res : Response)=>{
     // console.log(folderData);
     const fileData = await prisma.file.findMany({
         where : {
-            ParentFolderId : folderId 
+            ParentFolderId : folderId, 
+            user_id : userId
         }
     })
     return res.status(201).json({

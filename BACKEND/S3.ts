@@ -49,8 +49,8 @@ app.post("/getpresignedurl" , async(req : Request , res : Response) =>{
         const putUrl = await getSignedUrl(
             S3,
             new PutObjectCommand({
-                // Bucket : "youtube-100xdevs",
-                Bucket : "clown-clone",
+                Bucket : "youtube-100xdevs",
+                // Bucket : "clown-clone",
                 Key : videoPath,
                 ContentType : ContentT
             })

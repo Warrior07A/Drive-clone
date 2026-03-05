@@ -7,9 +7,9 @@ export default function File(  props : {title : string ,   Url : string} ){
     //     setsearchParams({folderId  : props.id})        
     // }
     return (
-        <div >
-            <div  className = " w-40 h-10 bg-gray-700 rounded text-center align-center cursor-pointer">
-                <label className="pointer-cursor"> {props.title} </label>
+        <div  className="w-40">
+            <div  onClick= {()=>{window.open(props.Url)}} className = " grid w-40 h-10 bg-gray-700 rounded text-center align-center cursor-pointer">
+                <label className="cursor-pointer"> {props.title} </label>
             </div>
         </div>
 
